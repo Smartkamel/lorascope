@@ -60,7 +60,7 @@ Mean effective rank: 12.69 (79.3% utilization) | Max rank@95% energy: 15
 Module Summary
 Module     Count  Params  EffRank  Utilization         Mean ||dW||  Zero/LowR
 ---------  -----  ------  -------  ------------------  -----------  ---------
-down_proj      2   16.4K     7.87  49.2% [#####.....]   233030.000        1/0
+down_proj      2   16.4K     7.87  49.2% [#####.....]  3728479.750        1/0
 k_proj         1    8.2K    15.71  98.2% [##########]       13.321        0/0
 o_proj         1    8.2K    15.76  98.5% [##########]       13.387        0/0
 q_proj         3   24.6K    15.74  98.4% [##########]       13.293        0/0
@@ -68,13 +68,18 @@ up_proj        1    8.2K    15.70  98.1% [##########]       12.896        0/0
 v_proj         2   16.4K     8.36  52.2% [#####.....]      100.751        0/1
 
 Layers (10 of 10)
-Layer                             EffR/r  r@95%    ||dW||_F  fp16 err  Flags
--------------------------------  -------  -----  ----------  --------  --------------
-model.layers.2.mlp.down_proj     15.7/16     15  466060.000       OVF  FP16_OVERFLOW
-model.layers.1.self_attn.v_proj   1.0/16      1     188.403     0.03%  RANK_COLLAPSE
-model.layers.1.mlp.down_proj      0.0/16      0       0.000     0.00%  UNTRAINED_ZERO
-model.layers.0.self_attn.o_proj  15.8/16     15      13.387     0.03%  OK
-...
+Layer                             EffR/r  r@95%     ||dW||_F  fp16 err  Flags
+-------------------------------  -------  -----  -----------  --------  --------------
+model.layers.2.mlp.down_proj     15.7/16     15  7456959.500       OVF  FP16_OVERFLOW
+model.layers.1.self_attn.v_proj   1.0/16      1      188.403     0.03%  RANK_COLLAPSE
+model.layers.1.mlp.down_proj      0.0/16      0        0.000     0.00%  UNTRAINED_ZERO
+model.layers.0.self_attn.o_proj  15.8/16     15       13.387     0.03%  OK
+model.layers.2.self_attn.q_proj  15.8/16     15       13.364     0.03%  OK
+model.layers.1.self_attn.q_proj  15.8/16     15       13.332     0.03%  OK
+model.layers.0.self_attn.k_proj  15.7/16     15       13.321     0.03%  OK
+model.layers.0.self_attn.q_proj  15.7/16     15       13.183     0.03%  OK
+model.layers.0.self_attn.v_proj  15.7/16     15       13.100     0.03%  OK
+model.layers.1.mlp.up_proj       15.7/16     15       12.896     0.03%  OK
 
 Findings (3)
   [WARN:UNTRAINED_ZERO] model.layers.1.mlp.down_proj: Effective delta matrix is identically zero (adapter may be untrained).
