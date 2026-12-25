@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lorascope"
-version = "0.1.0"
+version = "0.1.1"
 description = "Fast CPU-only X-ray diagnostics, exact low-rank SVD analysis, and checkpoint diffing for LoRA and PEFT adapters."
 readme = "README.md"
 license = { text = "MIT" }
