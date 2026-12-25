@@ -5,6 +5,8 @@
 
 Fast CPU-only diagnostics, exact low-rank SVD analysis, and checkpoint diffing for LoRA and PEFT adapters without loading the base model.
 
+Project page and sample report: [monoguild.com/work/lorascope](https://monoguild.com/work/lorascope/)
+
 ## Why lorascope?
 
 When fine-tuning LLMs or diffusion models with LoRA, common silent failures are hard to spot from loss curves alone:
