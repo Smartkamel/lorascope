@@ -221,6 +221,34 @@ def compute_low_rank_diff(
     )
 
 
+def _merged_delta_overflows(
+    a: torch.Tensor,
+    b: torch.Tensor,
+    scaling: float,
+    dtype: torch.dtype,
+    *,
+    chunk_elements: int = 4_000_000,
+) -> bool:
+    """Whether any entry of scaling * (B @ A) becomes Inf when stored as dtype.
+
+    The spectral norm cannot answer this: a large singular value can be spread over many
+    small entries. By Cauchy-Schwarz every entry is at most max||B_i|| * max||A_j||, which
+    clears ordinary adapters without a product. Only the others are multiplied out, a few
+    rows at a time, so the dense delta is never held in memory.
+    """
+    if a.numel() == 0 or b.numel() == 0:
+        return False
+    scaled_b = b.double() * float(scaling)
+    a = a.double()
+    limit = torch.finfo(dtype).max
+    if float(scaled_b.norm(dim=1).max() * a.norm(dim=0).max()) <= limit:
+        return False
+    rows = max(1, chunk_elements // a.shape[1])
+    return any(
+        not torch.isfinite((block @ a).to(dtype)).all() for block in torch.split(scaled_b, rows)
+    )
+
+
 def _check_dtype_fidelity(
     fa: torch.Tensor,
     fb: torch.Tensor,
@@ -243,8 +271,6 @@ def _check_dtype_fidelity(
     if not math.isfinite(cast_norm):
         return None, True, False
 
-    # Also check if scaled B * A exceeds target_dtype max finite value via spectral bound
-    finfo = torch.finfo(target_dtype)
     if ref_norm > 0.0 and cast_norm == 0.0:
         return 1.0, False, True
 
@@ -257,13 +283,7 @@ def _check_dtype_fidelity(
     if not math.isfinite(diff.delta_frobenius_norm):
         return None, True, False
 
-    # Check if peak singular value itself exceeds dtype max (guaranteed overflow in merged delta)
-    max_sv = (
-        float(_core_singular_values(a_back, b_back, scaling).max().item())
-        if a_back.numel() > 0
-        else 0.0
-    )
-    if max_sv > finfo.max:
+    if _merged_delta_overflows(a_back, b_back, scaling, target_dtype):
         return None, True, False
 
     rel_err = diff.delta_frobenius_norm / ref_norm if ref_norm > 0.0 else 0.0

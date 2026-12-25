@@ -6,7 +6,9 @@ import math
 
 import pytest
 import torch
+from safetensors.torch import load_file
 
+from lorascope.demo import create_demo_adapter
 from lorascope.math_ops import (
     check_merge_precision,
     compute_low_rank_diff,
@@ -130,3 +132,31 @@ def test_precision_audit_flags_overflow_and_underflow() -> None:
     b_tiny = torch.ones((16, 4)) * 1e-10
     res_unf = check_merge_precision(a_tiny, b_tiny, scaling=1.0)
     assert res_unf.fp16_underflow
+
+
+def test_large_singular_value_alone_is_not_an_overflow() -> None:
+    # Every merged entry is 20, yet the only singular value is 20 * 4096 = 81920 > 65504
+    a = torch.ones((1, 4096))
+    b = torch.full((4096, 1), 20.0)
+    assert compute_low_rank_spectrum(a, b).spectral_norm > torch.finfo(torch.float16).max
+    assert not check_merge_precision(a, b).fp16_overflow
+
+
+def test_overflow_flag_matches_the_dense_merge() -> None:
+    gen = torch.Generator().manual_seed(5)
+    seen = set()
+    for scale in (20.0, 60.0, 90.0, 110.0, 130.0, 200.0):
+        a = torch.randn((4, 48), generator=gen) * scale
+        b = torch.randn((40, 4), generator=gen) * scale
+        a16, b16 = a.half().double(), b.half().double()
+        dense = not torch.isfinite((2.0 * b16 @ a16).half()).all()
+        assert check_merge_precision(a, b, scaling=2.0).fp16_overflow == bool(dense)
+        seen.add(bool(dense))
+    assert seen == {True, False}
+
+
+def test_demo_overflow_layer_really_overflows(tmp_path) -> None:
+    tensors = load_file(str(create_demo_adapter(tmp_path) / "adapter_model.safetensors"))
+    prefix = "base_model.model.model.layers.2.mlp.down_proj.lora_"
+    delta = 2.0 * tensors[f"{prefix}B.weight"] @ tensors[f"{prefix}A.weight"]
+    assert not torch.isfinite(delta.half()).all()

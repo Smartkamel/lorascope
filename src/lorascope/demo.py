@@ -52,8 +52,8 @@ def create_demo_adapter(output_dir: str | Path, *, seed: int = 42) -> Path:
             a = torch.randn((rank, d_in), generator=gen, dtype=torch.float32) * 0.05
             b = torch.zeros((d_out, rank), dtype=torch.float32)
         elif mode == "fp16_overflow":
-            a = torch.randn((rank, d_in), generator=gen, dtype=torch.float32) * 15.0
-            b = torch.randn((d_out, rank), generator=gen, dtype=torch.float32) * 15.0
+            a = torch.randn((rank, d_in), generator=gen, dtype=torch.float32) * 60.0
+            b = torch.randn((d_out, rank), generator=gen, dtype=torch.float32) * 60.0
         else:
             raise ValueError(f"Unknown demo mode: {mode}")
 
