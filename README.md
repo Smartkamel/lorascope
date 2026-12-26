@@ -7,6 +7,8 @@ Fast CPU-only diagnostics, exact low-rank SVD analysis, and checkpoint diffing f
 
 Project page and sample report: [monoguild.com/work/lorascope](https://monoguild.com/work/lorascope/)
 
+![lorascope HTML diagnostic report](assets/report-preview.png)
+
 ## Why lorascope?
 
 When fine-tuning LLMs or diffusion models with LoRA, common silent failures are hard to spot from loss curves alone:
@@ -88,6 +90,18 @@ Findings (3)
   [WARN:RANK_COLLAPSE] model.layers.1.self_attn.v_proj: Low rank utilization: effective rank 1.00 / 16 (6.3%, 95% energy in 1 dims).
   [ERROR:FP16_OVERFLOW] model.layers.2.mlp.down_proj: Casting adapter weights or scaled delta to float16 produces Inf/NaN.
 ```
+
+## Public Hugging Face Hub snapshot
+
+Running `lorascope inspect <repo-id>` directly on 5 popular public PEFT adapters on CPU (no base model loaded):
+
+| Adapter | Layers | Configured `r` | Mean EffRank (Util) | Mean `r@95%` | Findings |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `AtomicChat/Qwen4-35B-A3B-Pi-LoRA` | 2 | 8 | 7.67 (95.9%) | 8.00 | Healthy |
+| `McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised` | 224 | 16 | 10.19 (63.7%) | 7.46 | 3 `RANK_COLLAPSE` |
+| `AtomicChat/Inkling-2-Mini-Hermes-Agent-LoRA` | 96 | 16 | 12.67 (79.2%) | 10.78 | Healthy |
+| `qylu4156/strongreject-15k-v1` | 126 | 8 | 5.97 (74.6%) | 4.83 | 1 `RANK_COLLAPSE` (`layers.17.q_proj` 1.99/8) |
+| `jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA` | 310 | 8 | 5.21 (65.1%) | 4.10 | Healthy |
 
 ## CLI usage
 
