@@ -1,6 +1,7 @@
 # lorascope
 
 [![CI](https://github.com/Smartkamel/lorascope/actions/workflows/ci.yml/badge.svg)](https://github.com/Smartkamel/lorascope/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/lorascope.svg)](https://pypi.org/project/lorascope/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Fast CPU-only diagnostics, exact low-rank SVD analysis, and checkpoint diffing for LoRA and PEFT adapters without loading the base model.
@@ -36,13 +37,13 @@ Materializing `B @ A` for a 7B/70B layer (`8192 x 28672`) takes ~900 MB per laye
 ## Installation
 
 ```bash
-pip install git+https://github.com/Smartkamel/lorascope.git
+pip install lorascope
 ```
 
 For direct Hugging Face Hub repo inspection:
 
 ```bash
-pip install "lorascope[hub] @ git+https://github.com/Smartkamel/lorascope.git"
+pip install "lorascope[hub]"
 ```
 
 ## Quick start
