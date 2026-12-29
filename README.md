@@ -8,6 +8,8 @@ Fast CPU-only diagnostics, exact low-rank SVD analysis, and checkpoint diffing f
 
 Project page and sample report: [monoguild.com/work/lorascope](https://monoguild.com/work/lorascope/)
 
+Live browser inspector (100% client side, drop any `.safetensors` file with zero uploads): [huggingface.co/spaces/smartkamel/lorascope](https://huggingface.co/spaces/smartkamel/lorascope)
+
 ![lorascope HTML diagnostic report](assets/report-preview.png)
 
 ## Why lorascope?
