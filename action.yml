@@ -1,0 +1,92 @@
+name: "LoRAScope LoRA Adapter SVD Audit"
+author: "Smartkamel"
+description: "Run exact CPU SVD diagnostics on LoRA adapters in CI to catch rank collapse, dead zero layers, and fp16 overflow."
+branding:
+  icon: "activity"
+  color: "blue"
+
+inputs:
+  source:
+    description: "Local PEFT adapter directory, .safetensors file, or Hugging Face repo ID."
+    required: true
+  adapter:
+    description: "Optional adapter name inside multi adapter checkpoints."
+    required: false
+    default: ""
+  collapse-threshold:
+    description: "Flag RANK_COLLAPSE when effective rank divided by r is below this threshold."
+    required: false
+    default: "0.25"
+  fail-on-error:
+    description: "Exit with code 1 when any error severity finding is detected."
+    required: false
+    default: "true"
+  html-out:
+    description: "Optional path to write a self contained HTML diagnostic report."
+    required: false
+    default: ""
+  json:
+    description: "Emit machine readable JSON output."
+    required: false
+    default: "false"
+  install-hub:
+    description: "Install optional huggingface_hub extra for direct Hub repo IDs."
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version used to run lorascope."
+    required: false
+    default: "3.11"
+
+outputs:
+  report-path:
+    description: "Path to the generated HTML report when html-out is provided."
+    value: ${{ steps.run-lorascope.outputs.report-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install lorascope
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INSTALL_HUB: ${{ inputs.install-hub }}
+      run: |
+        python -m pip install --upgrade pip
+        if [ "$INSTALL_HUB" = "true" ]; then
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu "${ACTION_PATH}[hub]"
+        else
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu "${ACTION_PATH}"
+        fi
+
+    - name: Run lorascope inspect
+      id: run-lorascope
+      shell: bash
+      env:
+        INPUT_SOURCE: ${{ inputs.source }}
+        INPUT_ADAPTER: ${{ inputs.adapter }}
+        INPUT_COLLAPSE_THRESHOLD: ${{ inputs.collapse-threshold }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        INPUT_HTML_OUT: ${{ inputs.html-out }}
+        INPUT_JSON: ${{ inputs.json }}
+      run: |
+        ARGS=("inspect" "$INPUT_SOURCE" "--collapse-threshold" "$INPUT_COLLAPSE_THRESHOLD" "--no-color")
+        if [ -n "$INPUT_ADAPTER" ]; then
+          ARGS+=("--adapter" "$INPUT_ADAPTER")
+        fi
+        if [ -n "$INPUT_HTML_OUT" ]; then
+          ARGS+=("--html" "$INPUT_HTML_OUT")
+          echo "report-path=$INPUT_HTML_OUT" >> "$GITHUB_OUTPUT"
+        fi
+        if [ "$INPUT_JSON" = "true" ]; then
+          ARGS+=("--json")
+        fi
+        if [ "$INPUT_FAIL_ON_ERROR" = "true" ]; then
+          ARGS+=("--fail-on-error")
+        fi
+        lorascope "${ARGS[@]}"

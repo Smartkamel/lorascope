@@ -32,3 +32,24 @@ jobs:
 
       - name: Run tests
         run: pytest -v
+
+  action-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate synthetic adapter fixture
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu .
+          python -c "from lorascope.demo import create_demo_adapter; create_demo_adapter('tmp_demo_adapter')"
+      - name: Run composite GitHub Action
+        id: audit
+        uses: ./
+        with:
+          source: tmp_demo_adapter
+          fail-on-error: "false"
+          html-out: tmp_demo_adapter/report.html
+      - name: Verify action report output
+        run: test -s "${{ steps.audit.outputs.report-path }}"

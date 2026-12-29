@@ -18,7 +18,7 @@ from .formatters import (
 )
 from .loader import AdapterConfig, LoadedAdapter, LoraLayerWeights, load_adapter
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "__version__",

@@ -139,6 +139,20 @@ lorascope rank ./path/to/adapter --energy 0.95
 lorascope diff ./checkpoint-100 ./checkpoint-500
 ```
 
+## GitHub Action
+
+Run `lorascope` directly in GitHub Actions to catch broken LoRA checkpoints before publishing or merging:
+
+```yaml
+- uses: Smartkamel/lorascope@v0.1.3
+  with:
+    source: ./path/to/adapter
+    fail-on-error: "true"
+    html-out: ./lorascope-report.html
+```
+
+Set `install-hub: "true"` if `source` is a Hugging Face Hub repo ID.
+
 ## Python API
 
 ```python
