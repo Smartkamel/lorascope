@@ -94,17 +94,19 @@ Findings (3)
   [ERROR:FP16_OVERFLOW] model.layers.2.mlp.down_proj: Casting adapter weights or scaled delta to float16 produces Inf/NaN.
 ```
 
-## Public Hugging Face Hub benchmark (15 adapters, 2,130 layers)
+## Public Hugging Face Hub benchmark (30 adapters, 2,940 layers)
 
-Running `lorascope inspect <repo-id>` on CPU across 15 public Hugging Face PEFT adapters (zero base models loaded, reproduced by `scripts/benchmark_hf_top15.py`):
+Running `lorascope inspect <repo-id>` on CPU across 30 public Hugging Face PEFT adapters (zero base models loaded, reproduced by `scripts/benchmark_hf_top15.py` with `LORASCOPE_TARGET_COUNT=30`, full MIT dataset on Hugging Face at [smartkamel/lora-svd-benchmark](https://huggingface.co/datasets/smartkamel/lora-svd-benchmark)):
 
-![15 adapter Hugging Face LoRA rank utilization benchmark](assets/hf15-svd-study.png)
+![30 adapter Hugging Face LoRA rank utilization benchmark](assets/hf30-svd-study.png)
 
-Six of the 15 public adapters triggered structural warnings despite looking normal by file size and config alone. Rank collapse clustered in the final transformer block query projection across three separate model families (`layers.28/30/31.self_attn.q_proj` in Llama 3 8B, `layers.17.self_attn.q_proj` in Gemma 2B, and `encoder.layer.11.attention.self.query` in XLM RoBERTa), the SigLIP vision adapter hid an identically zero pooling head projection (`head.attention.out_proj`) alongside a collapsed MLP head (`1.75/16`) inside a 76.5% average utilization score, and `ybelkada/opt-350m-lora` (12.7k downloads) shipped with all 48 layers identically zero.
+Twelve of the 30 public adapters (40%) triggered structural warnings despite looking normal by file size and config alone, while mean rank utilization across active adapters averaged 64.8% (median 68.1%). Every layer in `artek0chumak/bloom-560m-safe-peft` collapsed to effective rank 1.0 out of 8 (12.5% utilization), `UnderTides/Qwen4-35B-A3B-Heretic-LoRA` contained 31 identically zero layers out of 80, `gassser/ago-gpt-oss-20b-stem-v2` hid 12 collapsed layers inside a 56.9% average score, `icml2026-7516/ThinkSafe-Qwen3-0.6B` configured at `r=32` had 10 collapsed layers and 36.4% average utilization, final block query projection collapse recurred across Llama 3 8B, Gemma 2B, and XLM RoBERTa, the SigLIP vision adapter hid an identically zero pooling head projection (`head.attention.out_proj`) alongside a collapsed MLP head (`1.75/16`), and `ybelkada/opt-350m-lora` (12.7k downloads) shipped with all 48 layers identically zero.
 
 | Adapter | Base Model | Layers | Rank `r` | Mean EffRank (Util) | Mean `r@95%` | Findings |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
+| `blaschkelabs/DeepSeek-V4.1-Flash-1214-Abliterated-LoRA` | `DeepSeek-V4.1-Flash-1214` | 80 | 2 | 2.00 (99.9%) | 2.00 | Healthy |
 | `AtomicChat/Qwen4-35B-A3B-Pi-LoRA` | `Qwen4-35B-A3B` | 2 | 8 | 7.67 (95.9%) | 8.00 | Healthy |
+| `giorgettino/Specialist-ai` | `Qwen3.5-2B` | 24 | 8 | 6.86 (85.8%) | 6.38 | Healthy |
 | `vllm/self_cognition_Alice` | `Qwen3-0.6B` | 196 | 8 | 6.86 (85.7%) | 6.24 | Healthy |
 | `EthanChen72/human-choice-qwen2.5-0.5b-lora` | `Qwen2.5-0.5B` | 168 | 16 | 13.51 (84.4%) | 11.78 | Healthy |
 | `AryanSudhirDev/Reforge-1.5B` | `Qwen2.5-Coder-1.5B-Instruct` | 112 | 8 | 6.49 (81.1%) | 5.68 | Healthy |
@@ -115,9 +117,22 @@ Six of the 15 public adapters triggered structural warnings despite looking norm
 | `qylu4156/strongreject-15k-v1` | `gemma-2b` | 126 | 8 | 5.97 (74.6%) | 4.83 | 1 `RANK_COLLAPSE` (`layers.17.q_proj` 1.99/8) |
 | `RheinIndustries/Qwen4-35B-A3B-LangLock-LoRA` | `Qwen4-35B-A3B` | 184 | 8/16 (rsLoRA) | 7.69 (73.4%) | 6.33 | Healthy |
 | `MatinAminsabouri/whisper-small-fa-lora` | `whisper-small` | 72 | 16 | 11.02 (68.9%) | 7.89 | 1 `RANK_COLLAPSE` (`decoder.2.v_proj` 2.59/16) |
+| `phh/Qwen3-0.6B-TLDR-Lora` | `Qwen3-0.6B` | 56 | 8 | 5.47 (68.4%) | 4.04 | Healthy |
+| `Kawon/llama3.1-food-finetune_v14_r8` | `Llama-3.1-8B-Instruct` | 96 | 8 | 5.45 (68.1%) | 3.94 | Healthy |
+| `MobiusGaian/openai-community-gpt2-1ba50f30_FT_adapter` | `gpt2` | 36 | 8 | 5.29 (66.1%) | 3.86 | Healthy |
 | `jamesarslan/Qwen4-35B-A3B-Pi-Agent-LoRA` | `Qwen4-35B-A3B` | 310 | 8 | 5.21 (65.1%) | 4.10 | Healthy |
+| `MobiusGaian/openai-community-gpt2-1968c503_FT_adapter` | `gpt2` | 36 | 8 | 5.19 (64.9%) | 3.64 | Healthy |
 | `McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised` | `Meta-Llama-3-8B-Instruct` | 224 | 16 | 10.19 (63.7%) | 7.46 | 3 `RANK_COLLAPSE` (`layers.28/30/31.q_proj`) |
+| `gassser/ago-gpt-oss-20b-stem-v2` | `gpt-oss-20b` | 96 | 8 | 4.55 (56.9%) | 3.22 | 12 `RANK_COLLAPSE` |
+| `augustocsc/gpt2_base_infix_682k` | `gpt2` | 12 | 8 | 4.45 (55.6%) | 2.83 | Healthy |
+| `nchapman/Qwen3.5-2B-Heretic-LoRA` | `Qwen3.5-2B` | 30 | 4 | 2.12 (52.9%) | 2.00 | Healthy |
+| `nchapman/Qwen3.8-27B-Heretic-LoRA` | `Qwen3.8-27B` | 100 | 4 | 2.05 (51.2%) | 2.00 | Healthy |
+| `SriSanthM/Qwen-1.5B-Tweet-Generations` | `Qwen2.5-1.5B-Instruct` | 56 | 16 | 8.09 (50.6%) | 4.32 | 2 `RANK_COLLAPSE` |
+| `oliverwang15/FinGPT_v31_ChatGLM2_Sentiment_Instruction_LoRA_FT` | `chatglm2-6b` | 28 | 8 | 3.36 (42.1%) | 1.79 | 1 `RANK_COLLAPSE` |
+| `icml2026-7516/ThinkSafe-Qwen3-0.6B` | `Qwen3-0.6B` | 56 | 32 | 11.65 (36.4%) | 3.91 | 10 `RANK_COLLAPSE` |
 | `dominguesm/xlm-roberta-base-lora-language-detection` | `xlm-roberta-base` | 24 | 8 | 2.88 (36.0%) | 1.29 | 1 `RANK_COLLAPSE` (`layer.11.query` 1.21/8) |
+| `UnderTides/Qwen4-35B-A3B-Heretic-LoRA` | `Qwen4-35B-A3B` | 80 | 3 | 0.68 (22.8%) | 0.61 | 31 `UNTRAINED_ZERO` |
+| `artek0chumak/bloom-560m-safe-peft` | `bloom-560m` | 24 | 8 | 1.00 (12.5%) | 1.00 | 24 `RANK_COLLAPSE` (all layers rank 1.0) |
 | `ybelkada/opt-350m-lora` | `opt-350m` | 48 | 16 | 0.00 (0.0%) | 0.00 | 48 `UNTRAINED_ZERO` (all layers zero) |
 
 ## CLI usage
