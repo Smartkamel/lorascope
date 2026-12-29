@@ -10,9 +10,9 @@ from pathlib import Path
 
 from lorascope import inspect_adapter
 
-TARGET_COUNT = 15
-MAX_UNCACHED_BYTES = 35 * 1024 * 1024  # 35 MB cap for uncached downloads
-MAX_PER_OWNER = 2
+TARGET_COUNT = int(os.environ.get("LORASCOPE_TARGET_COUNT", "15"))
+MAX_UNCACHED_BYTES = int(float(os.environ.get("LORASCOPE_MAX_MB", "35")) * 1024 * 1024)
+MAX_PER_OWNER = int(os.environ.get("LORASCOPE_MAX_PER_OWNER", "2"))
 OUT_JSON = Path(os.environ.get("LORASCOPE_STUDY_OUT", "hf15-results.json"))
 HF_CACHE_DIR = Path.home() / ".cache" / "huggingface" / "hub"
 
@@ -51,7 +51,7 @@ def get_cached_snapshot(repo_id: str) -> Path | None:
     return None
 
 
-def find_candidate_adapters(limit: int = 400) -> list[dict]:
+def find_candidate_adapters(limit: int = 600) -> list[dict]:
     url = (
         f"https://huggingface.co/api/models?filter=peft&sort=downloads&direction=-1"
         f"&limit={limit}&full=true"
